@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Estrellas">
+<meta name="theme-color" content="#fff8ec">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<script src="store.js"></script>
+<title>Estrellas de la casa</title>
+<meta name="claude:search" content="Una tabla de estrellas familiar para tareas de la casa: cada niña marca sus tareas del día y gana estrellas que canjea por premios. Tiene una vista con dibujos grandes para niños pequeños que aún no leen, y otra para niños mayores con rutinas de mañana, tarde y noche, modo una tarea a la vez con pasos y temporizador, rachas y un resumen semanal de hábitos, y un modo para papás con PIN para revisar, ver el progreso y crear tareas y premios. Parecido a un chore chart o reward chart de refrigerador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, alegre, sin ruido; para niñas y papás en el mismo teléfono
+   IDEA: la tabla de estrellas pegada en el refrigerador, con calcomanías
+   PICTURE: las tarjetas de tareas mismas, grandes como calcomanías
+   COLOUR and TYPE: crema cálido, tinta morada, sol amarillo para estrellas, color propio por niña; Fredoka
+   LAYOUT: inicio con dos tarjetas grandes; vista por niña; modo papás en pestañas */
+:root{color-scheme:light dark;--bg:#fff8ec;--ink:#2a2140;--card:#ffffff;--line:#eadfcb;--soft:#7a6f8f;--sun:#ffc531;--ok:#2fae6a;--no:#e2554b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1630;--ink:#f6f0ff;--card:#29223f;--line:#3d3460;--soft:#b4a9cc}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff8ec;--ink:#2a2140;--card:#ffffff;--line:#eadfcb;--soft:#7a6f8f}:root[data-theme=dark]{color-scheme:dark;--bg:#1b1630;--ink:#f6f0ff;--card:#29223f;--line:#3d3460;--soft:#b4a9cc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;cursor:pointer;border:0;border-radius:16px;min-height:44px;padding:8px 16px;background:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;font-weight:700;flex:1}
+.top .home{font-size:26px;background:var(--card);border:2px solid var(--line)}
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+.kid{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border-radius:28px;color:#fff;background:var(--c);box-shadow:0 8px 0 rgba(0,0,0,.14);text-align:center}
+.kid .av{font-size:clamp(72px,16vw,110px);line-height:1}
+.kid b{font-size:32px;line-height:1.1}
+.kid .st{font-size:22px;background:rgba(255,255,255,.22);padding:4px 16px;border-radius:99px}
+.parent{margin-top:22px;width:100%;background:var(--card);border:2px dashed var(--line);font-size:18px}
+.hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:24px;background:var(--c);color:#fff;margin-bottom:18px}
+.hero .av{font-size:64px;line-height:1}
+.hero .n{font-size:30px;font-weight:700;line-height:1.1}
+.hero .bal{margin-left:auto;font-size:36px;font-weight:700;white-space:nowrap}
+.starrow{font-size:30px;letter-spacing:2px;line-height:1.3;word-break:break-all}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.tcard{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(64px,15vw,104px);background:var(--card);border:4px solid var(--line);border-radius:28px;box-shadow:0 6px 0 var(--line);padding:0;transition:transform .15s}
+.tcard:active{transform:scale(.95)}
+.tcard.done{opacity:.55;border-color:var(--sun);box-shadow:0 6px 0 var(--sun)}
+.tcard .badge{position:absolute;right:8px;top:6px;font-size:38px}
+.tcard .pts{position:absolute;left:10px;bottom:6px;font-size:22px}
+h2{font-size:24px;margin:28px 0 12px;line-height:1.15}
+.list{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px;flex-wrap:wrap}
+.row .e{font-size:36px;line-height:1}
+.row .t{flex:1 1 160px}
+.row .t small{display:block;color:var(--soft);font-size:14px}
+.row .p{white-space:nowrap;font-weight:600}
+.go{background:var(--c,var(--sun));color:#fff;font-weight:600}.go:disabled{opacity:.4;cursor:default}
+.okb{background:var(--ok);color:#fff}.nob{background:var(--no);color:#fff}
+.tag{font-size:14px;padding:4px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.ok{background:var(--ok);color:#fff}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;flex-basis:100%}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:99px}
+.slots{font-size:24px;letter-spacing:1px}.slots .off{opacity:.25}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.tabs button{flex:none;background:var(--card);border:2px solid var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+form.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+form.ed label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+form.ed .full{grid-column:1/-1}
+.emos{display:flex;flex-wrap:wrap;gap:6px}.emos button{font-size:24px;padding:4px 8px;background:transparent;min-height:40px}
+.muted{color:var(--soft)}
+.pin{max-width:320px;margin:30px auto;text-align:center}
+.dots{font-size:34px;letter-spacing:10px;min-height:52px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pad button{font-size:26px;min-height:64px;background:var(--card);border:2px solid var(--line)}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#cele{position:fixed;inset:0;display:none;place-items:center;background:rgba(27,22,48,.55);z-index:9;text-align:center;color:#fff}
+#cele.on{display:grid}
+#cele .big{font-size:140px;line-height:1;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+#cele .msg{font-size:36px;font-weight:700;margin-top:10px}
+#cele .stars{font-size:54px}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#cele .big,.shake{animation:none}}
+.sec{margin-top:8px}.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 6px}.sh h2{margin:0;flex:1}
+.sec.now .list .row{border-color:var(--sun)}
+.focus{display:grid;justify-items:center;gap:14px;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:28px;padding:24px 16px}
+.fe{font-size:110px;line-height:1}.ft{font-size:30px;font-weight:700;line-height:1.1;text-wrap:balance}
+.steps{display:grid;gap:8px;width:100%;max-width:420px}.step{text-align:left;background:var(--bg);border:2px solid var(--line);font-size:19px}.step.on{opacity:.6;text-decoration:line-through}
+.timer{display:grid;gap:8px;justify-items:center}
+.go.big{font-size:24px;min-height:64px;padding:12px 36px;border-radius:22px}
+.week{padding:12px;overflow-x:auto}.wk{display:grid;grid-template-columns:minmax(120px,1fr) repeat(7,28px);gap:6px;align-items:center;padding:4px 0}
+.wn{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl{text-align:center;font-size:13px;color:var(--soft)}
+.dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);justify-self:center}.dot.on{background:var(--c);border-color:var(--c)}
+.tips ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.note{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.cols{display:grid;gap:8px 32px}.cols>aside>h2:first-child{margin-top:22px}
+.focus{max-width:680px;margin:0 auto}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.cols.t{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+ .tgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px}.tcard{font-size:120px}
+ .kid{padding:48px 20px}.kid .av{font-size:150px}.kid b{font-size:40px}.kid .st{font-size:28px}
+ .hero{padding:24px 28px}.wk{grid-template-columns:minmax(120px,1fr) repeat(7,30px)}}
+@media(max-width:600px){.hero .bal{margin-left:0;flex-basis:100%}.tgrid{grid-template-columns:repeat(2,1fr);gap:12px}}
+</style></head><body>
+<div class="wrap" id="app"><div class="top"><h1>Estrellas de la casa</h1></div><p class="muted">Cargando…</p></div>
+<div id="cele" role="dialog" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app'), cele=$('#cele');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number.isFinite(+v)?+v:0;
+const dayStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dayStr(new Date());
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayStr(d)};
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const WHEN={manana:['☀️','Mañana'],tarde:['🌤️','Tarde'],noche:['🌙','Noche'],'':['⭐','A cualquier hora']};
+const nowWhen=()=>{const h=new Date().getHours();return h<12?'manana':h<18?'tarde':'noche'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const DEF={pin:'1234',kids:[{id:'k1',name:'Pequeña',emoji:'🐣',color:'#f2704e',simple:true,auto:true},{id:'k2',name:'Grande',emoji:'🦄',color:'#5b5bd6',simple:false,auto:false}]};
+const EMOS=['🧸','🦷','👟','🧺','🍽️','🛏️','📚','🎒','👕','🧹','🚿','📖','💧','🌱','🐶','🗑️','🍦','📺','🎈','🛝','🍕','🎬','🌙','🧁','📱','🛍️','🎨','⭐'];
+const S={db:null,state:'loading',err:'',cfg:null,cfgKnown:false,chores:[],rewards:[],log:[],redeem:[],view:'home',unlocked:false,ptab:'pend',edit:null,pin:'',confirm:null,busy:new Set(),dirty:false,focus:null,steps:new Set(),tm:null};
+const cfg=()=>S.cfg||DEF;
+const kid=id=>cfg().kids.find(k=>k.id===id);
+const kidName=id=>id==='all'?'Las dos':(kid(id)?.name||'—');
+const balance=id=>S.log.filter(l=>l.kid===id&&l.status==='ok').reduce((a,l)=>a+num(l.stars),0)-S.redeem.filter(r=>r.kid===id&&r.status!=='no').reduce((a,r)=>a+num(r.cost),0);
+const byOrder=(a,b)=>(num(a.order)-num(b.order))||String(a.title).localeCompare(b.title);
+const choresFor=id=>S.chores.filter(c=>c.kid===id||c.kid==='all').sort(byOrder);
+const rewardsFor=id=>S.rewards.filter(r=>r.kid===id||r.kid==='all').sort((a,b)=>num(a.cost)-num(b.cost));
+const statusOf=(c,id)=>{let e=S.log.filter(l=>l.kid===id&&l.chore===c.id&&l.status!=='no');if(c.freq!=='once')e=e.filter(l=>l.day===today());
+  if(e.some(l=>l.status==='ok'))return c.freq==='once'?'gone':'done';return e.length?'pending':'todo'};
+const doneOn=(c,id,day)=>S.log.some(l=>l.kid===id&&l.chore===c.id&&l.day===day&&l.status!=='no');
+const streak=(c,id)=>{let n=0,i=doneOn(c,id,today())?0:1;while(i<400&&doneOn(c,id,daysAgo(i))){n++;i++}return n};
+const pendingCount=()=>S.log.filter(l=>l.status==='pending').length+S.redeem.filter(r=>r.status==='pending').length;
+const starsTxt=n=>n<=0?'':n>24?'⭐'.repeat(24)+' +'+(n-24):'⭐'.repeat(n);
+
+let ac;const chime=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();[660,880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;const t=ac.currentTime+i*.12;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)})}catch(e){}};
+let celeT;const celebrate=(emoji,msg,stars)=>{cele.innerHTML=`<div><div class="big">${esc(emoji)}</div><div class="stars">${starsTxt(stars)}</div><div class="msg">${esc(msg)}</div></div>`;cele.classList.add('on');chime();clearTimeout(celeT);celeT=setTimeout(()=>cele.classList.remove('on'),2600)};
+cele.addEventListener('click',()=>cele.classList.remove('on'));
+
+const top=(title,home=true)=>`<div class="top">${home?'<button class="home" data-act="nav" data-v="" aria-label="Inicio">🏠</button>':''}<h1>${title}</h1></div>`;
+
+function vHome(){
+  const ks=cfg().kids.map(k=>`<a href="#${esc(k.id)}" class="kid" style="--c:${esc(k.color)};text-decoration:none"><span class="av">${esc(k.emoji)}</span><b>${esc(k.name)}</b><span class="st">⭐ ${balance(k.id)}</span></a>`).join('');
+  const pc=pendingCount();
+  return top('Estrellas de la casa',false)+(S.cfgKnown&&!S.cfg?`<p class="note">Todavía no hay nada guardado. Entra a <b>Papás</b> (PIN 1234) para poner los nombres, las tareas y los premios.</p>`:'')+
+  `<div class="kids">${ks}</div><button class="parent" data-act="nav" data-v="papas">🔒 Papás${pc?` · <b>${pc} por revisar</b>`:''}</button>`;
+}
+
+function vToddler(k){
+  const ch=choresFor(k.id).map(c=>({c,s:statusOf(c,k.id)})).filter(x=>x.s!=='gone');
+  const b=balance(k.id);
+  const cards=ch.map(({c,s})=>`<button class="tcard ${s==='done'?'done':''}" data-act="do" data-k="${esc(k.id)}" data-v="${esc(c.id)}" aria-label="${esc(c.title)}">${esc(c.emoji)}${s==='done'?'<span class="badge">⭐</span>':s==='pending'?'<span class="badge">⏳</span>':''}<span class="pts">${starsTxt(num(c.stars))}</span></button>`).join('')||'<p class="muted">No hay tareas todavía.</p>';
+  const rw=rewardsFor(k.id).map(r=>{const c=num(r.cost),f=Math.min(Math.max(b,0),c),req=S.redeem.some(x=>x.kid===k.id&&x.reward===r.id&&x.status==='pending');
+    return `<button class="row" style="width:100%;text-align:left" data-act="redeem" data-k="${esc(k.id)}" data-v="${esc(r.id)}" aria-label="${esc(r.title)}"><span class="e" style="font-size:52px">${esc(r.emoji)}</span><span class="slots t">${c>12?'⭐ '+f+' / '+c:'⭐'.repeat(f)+'<span class="off">'+'⭐'.repeat(c-f)+'</span>'}</span>${req?'<span class="e">🎁</span>':b>=c?'<span class="e">👉</span>':''}</button>`}).join('');
+  return top(`${esc(k.emoji)} ${esc(k.name)}`)+`<div class="hero" style="--c:${esc(k.color)}"><div class="starrow">${starsTxt(b)||'<span style="opacity:.6">☆</span>'}</div></div><div class="cols t"><div class="tgrid">${cards}</div>${rw?`<aside><h2>🎁</h2><div class="list">${rw}</div></aside>`:''}</div>`;
+}
+
+function routineOf(k){return choresFor(k.id).filter(c=>c.freq!=='once'&&c.when)}
+function focusView(k){
+  const w=S.focus.when,[wi,wn]=WHEN[w]||WHEN[''];
+  const all=choresFor(k.id).filter(c=>(c.when||'')===w).map(c=>({c,s:statusOf(c,k.id)})).filter(x=>x.s!=='gone');
+  let todo=all.filter(x=>x.s==='todo').map(x=>x.c);
+  todo.sort((a,b)=>S.focus.skip.indexOf(a.id)-S.focus.skip.indexOf(b.id));
+  const head=top(`${wi} ${esc(wn)}`)+`<div class="hero" style="--c:${esc(k.color)}"><div class="n">${all.length-todo.length} de ${all.length} listas</div><div class="bal">⭐ ${balance(k.id)}</div><span class="bar" style="background:rgba(255,255,255,.3)"><i style="width:${all.length?(all.length-todo.length)/all.length*100:0}%"></i></span></div>`;
+  if(!todo.length)return head+`<div class="focus"><div class="fe">🎉</div><div class="ft">¡Rutina completa!</div><p>Lo lograste, ${esc(k.name)}.</p><button class="go big" style="--c:${esc(k.color)}" data-act="unfocus">Volver</button></div>`;
+  const c=todo[0],steps=String(c.steps||'').split(',').map(s=>s.trim()).filter(Boolean),m=num(c.min);
+  if(!S.tm||S.tm.cid!==c.id)S.tm={cid:c.id,total:m*60,left:m*60,run:false,last:0};
+  const R=54,C=2*Math.PI*R;
+  return head+`<div class="focus"><div class="fe">${esc(c.emoji)}</div><div class="ft">${esc(c.title)}</div>
+  ${steps.length?`<div class="steps">${steps.map((s,i)=>{const on=S.steps.has(c.id+':'+i);return `<button class="step ${on?'on':''}" data-act="step" data-v="${esc(c.id+':'+i)}">${on?'✅':'⬜'} ${esc(s)}</button>`}).join('')}</div>`:''}
+  ${m?`<div class="timer"><svg viewBox="0 0 128 128" width="150" height="150"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="tmrc" cx="64" cy="64" r="${R}" fill="none" stroke="${esc(k.color)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-S.tm.left/Math.max(1,S.tm.total))}" transform="rotate(-90 64 64)"/><text id="tmrt" x="64" y="72" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">${fmt(S.tm.left)}</text></svg>
+    <div style="display:flex;gap:8px;justify-content:center"><button data-act="tmr" id="tmrb">${S.tm.run?'⏸ Pausa':S.tm.left<S.tm.total?'▶ Seguir':'▶ Empezar '+m+' min'}</button>${S.tm.left<S.tm.total?'<button data-act="tmrreset" aria-label="Reiniciar">↺</button>':''}</div></div>`:''}
+  <button class="go big" style="--c:${esc(k.color)}" data-act="do" data-k="${esc(k.id)}" data-v="${esc(c.id)}">¡Listo! +${num(c.stars)} ⭐</button>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${todo.length>1?'<button data-act="skip" data-v="'+esc(c.id)+'">Hacer después</button>':''}<button data-act="unfocus">Salir</button></div></div>`;
+}
+function vBig(k){
+  if(S.focus&&S.focus.kid===k.id)return focusView(k);
+  const b=balance(k.id),nw=nowWhen();
+  const all=choresFor(k.id).map(c=>({c,s:statusOf(c,k.id)})).filter(x=>x.s!=='gone');
+  const doneN=all.filter(x=>x.s!=='todo').length;
+  const row=({c,s})=>{const st=c.freq==='once'?0:streak(c,k.id);return `<div class="row"><span class="e">${esc(c.emoji)}</span><span class="t">${esc(c.title)}<small>${st>=2?'🔥 '+st+' días seguidos':c.freq==='once'?'Una sola vez':'Cada día'}${num(c.min)?' · ⏱ '+num(c.min)+' min':''}</small></span><span class="p">+${num(c.stars)} ⭐</span>${s==='todo'?`<button class="go" style="--c:${esc(k.color)}" data-act="do" data-k="${esc(k.id)}" data-v="${esc(c.id)}">¡Listo!</button>`:s==='pending'?'<span class="tag">⏳ Esperando a papás</span>':'<span class="tag ok">✓ Hecho</span>'}</div>`};
+  const order=[nw,...['manana','tarde','noche'].filter(w=>w!==nw),''];
+  const secs=order.map(w=>{const it=all.filter(x=>(x.c.when||'')===w);if(!it.length)return'';const [wi,wn]=WHEN[w],left=it.filter(x=>x.s==='todo').length,bon=w&&S.log.some(l=>l.kid===k.id&&l.chore==='bonus-'+w&&l.day===today()&&l.status!=='no');
+    return `<div class="sec ${w===nw?'now':''}"><div class="sh"><h2>${wi} ${esc(wn)}${w===nw?' <span class="tag">Ahora</span>':''}</h2><span class="muted">${it.length-left} de ${it.length}</span>${left&&it.length>1?`<button class="go" style="--c:${esc(k.color)}" data-act="focus" data-k="${esc(k.id)}" data-v="${w}">▶ Una a la vez</button>`:''}</div>
+    ${w?`<p class="muted" style="margin:0 0 8px">${bon?'🏅 ¡Rutina completa! Ganaste +1 ⭐ extra':'Termina toda la rutina y gana +1 ⭐ extra'}</p>`:''}<div class="list">${it.map(row).join('')}</div></div>`}).join('')||'<p class="muted">No hay tareas todavía.</p>';
+  const rw=rewardsFor(k.id).map(r=>{const c=num(r.cost),req=S.redeem.some(x=>x.kid===k.id&&x.reward===r.id&&x.status==='pending'),pct=c?Math.min(100,Math.max(0,b)/c*100):100;
+    return `<div class="row"><span class="e">${esc(r.emoji)}</span><span class="t">${esc(r.title)}<small>${b>=c?'¡Ya te alcanza!':'Te faltan '+(c-b)+' ⭐'}</small></span><span class="p">${c} ⭐</span>${req?'<span class="tag">🎁 Pedido</span>':`<button class="go" style="--c:${esc(k.color)}" data-act="redeem" data-k="${esc(k.id)}" data-v="${esc(r.id)}" ${b<c?'disabled':''}>Canjear</button>`}<span class="bar"><i style="width:${pct}%"></i></span></div>`}).join('')||'<p class="muted">No hay premios todavía.</p>';
+  return top(`${esc(k.emoji)} ${esc(k.name)}`)+`<div class="hero" style="--c:${esc(k.color)}"><span class="av">${esc(k.emoji)}</span><div><div class="n">¡Hola, ${esc(k.name)}!</div><div>Hoy llevas ${doneN} de ${all.length} tareas</div></div><div class="bal">⭐ ${b}</div></div>`+
+  `<div class="cols"><div>${secs}</div><aside>${weekGrid(k)}<h2>Premios</h2><div class="list">${rw}</div></aside></div>`;
+}
+function weekGrid(k){
+  const hs=choresFor(k.id).filter(c=>c.freq!=='once');if(!hs.length)return'';
+  const days=[6,5,4,3,2,1,0].map(i=>{const d=new Date();d.setDate(d.getDate()-i);return{s:dayStr(d),l:'DLMMJVS'[d.getDay()]}});
+  const rows=hs.map(c=>`<div class="wk"><span class="wn">${esc(c.emoji)} ${esc(c.title)}</span>${days.map(d=>`<span class="dot ${doneOn(c,k.id,d.s)?'on':''}" style="--c:${esc(k.color)}"></span>`).join('')}</div>`).join('');
+  const pct=Math.round(hs.reduce((a,c)=>a+days.filter(d=>doneOn(c,k.id,d.s)).length,0)/(hs.length*7)*100);
+  return `<h2>Mi semana · ${pct}%</h2><div class="note week"><div class="wk wh"><span class="wn"></span>${days.map(d=>`<span class="dl">${d.l}</span>`).join('')}</div>${rows}</div>`;
+}
+
+function vPin(){return top('Papás')+`<div class="pin"><p>Escribe el PIN de papás</p><div class="dots" id="dots">${'●'.repeat(S.pin.length)}${'○'.repeat(4-S.pin.length)}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(d=>d===''?'<span></span>':`<button data-act="pin" data-v="${d}">${d}</button>`).join('')}</div>${S.cfg?'':'<p class="muted">PIN inicial: 1234</p>'}</div>`}
+
+const delBtn=(type,id)=>S.confirm===type+id?`<button class="nob" data-act="del" data-t="${type}" data-v="${esc(id)}">¿Borrar? Sí</button>`:`<button data-act="del" data-t="${type}" data-v="${esc(id)}" aria-label="Borrar">🗑️</button>`;
+const kidOpts=v=>[...cfg().kids.map(k=>[k.id,k.name]),['all','Las dos']].map(([i,n])=>`<option value="${esc(i)}" ${v===i?'selected':''}>${esc(n)}</option>`).join('');
+const emoRow=`<div class="emos full">${EMOS.map(e=>`<button type="button" data-act="emo" data-v="${e}">${e}</button>`).join('')}</div>`;
+
+function vParent(){
+  const tabs=[['pend','Por revisar'+(pendingCount()?' ('+pendingCount()+')':'')],['prog','Progreso'],['chores','Tareas'],['rewards','Premios'],['kids','Niñas'],['set','Ajustes']].map(([i,n])=>`<button class="${S.ptab===i?'on':''}" data-act="tab" data-v="${i}">${n}</button>`).join('');
+  let body='';
+  if(S.ptab==='pend'){
+    const pl=S.log.filter(l=>l.status==='pending').sort((a,b)=>num(a.ts)-num(b.ts)).map(l=>`<div class="row"><span class="e">${esc(l.emoji)}</span><span class="t">${esc(l.title)}<small>${esc(kidName(l.kid))} · ${esc(l.day)}</small></span><span class="p">+${num(l.stars)} ⭐</span><button class="okb" data-act="lok" data-v="${esc(l.id)}">Aprobar</button><button class="nob" data-act="lno" data-v="${esc(l.id)}">No</button></div>`).join('');
+    const pr=S.redeem.filter(r=>r.status==='pending').map(r=>`<div class="row"><span class="e">${esc(r.emoji)}</span><span class="t">${esc(r.title)}<small>Premio pedido por ${esc(kidName(r.kid))}</small></span><span class="p">${num(r.cost)} ⭐</span><button class="okb" data-act="rgive" data-v="${esc(r.id)}">Entregado</button><button class="nob" data-act="rno" data-v="${esc(r.id)}">Cancelar</button></div>`).join('');
+    body=`<h2>Tareas por aprobar</h2><div class="list">${pl||'<p class="muted">Nada pendiente. 🎉</p>'}</div><h2>Ganadas hoy</h2><p class="muted" style="margin-top:-6px">Estrellas que se dieron al instante. Si algo no se hizo, puedes quitarla.</p><div class="list">${S.log.filter(l=>l.status==='ok'&&l.day===today()&&l.chore!=='ajuste').sort((a,b)=>num(b.ts)-num(a.ts)).map(l=>`<div class="row"><span class="e">${esc(l.emoji)}</span><span class="t">${esc(l.title)}<small>${esc(kidName(l.kid))}</small></span><span class="p">+${num(l.stars)} ⭐</span><button data-act="lno" data-v="${esc(l.id)}">Quitar</button></div>`).join('')||'<p class="muted">Todavía nada hoy.</p>'}</div><h2>Premios pedidos</h2><div class="list">${pr||'<p class="muted">Ningún premio pedido.</p>'}</div><p class="muted">Si cancelas un premio, las estrellas regresan a la niña.</p>`;
+  }else if(S.ptab==='chores'||S.ptab==='rewards'){
+    const isC=S.ptab==='chores',arr=isC?S.chores:S.rewards,e=S.edit&&arr.find(x=>x.id===S.edit)||{};
+    const form=`<form class="ed" data-f="${S.ptab}"><label>Dibujo<input name="emoji" value="${esc(e.emoji||'')}" maxlength="8" required placeholder="🧸"></label><label class="full" style="grid-column:span 2">${isC?'Tarea':'Premio'}<input name="title" value="${esc(e.title||'')}" required maxlength="60"></label>
+      <label>${isC?'Estrellas que gana':'Cuesta (estrellas)'}<input name="n" type="number" min="1" max="200" value="${esc(isC?e.stars||1:e.cost||5)}" required></label><label>Para<select name="kid">${kidOpts(e.kid||cfg().kids[0].id)}</select></label>
+      ${isC?`<label>Momento<select name="when">${Object.entries(WHEN).map(([w,[i,n]])=>`<option value="${w}" ${(e.when||'')===w?'selected':''}>${i} ${n}</option>`).join('')}</select></label><label>Temporizador (min, 0 = no)<input name="min" type="number" min="0" max="120" value="${esc(num(e.min))}"></label><label class="full">Pasos (separados por comas)<input name="steps" value="${esc(e.steps||'')}" maxlength="200" placeholder="Cuadernos, lápices, lonchera"></label>`:''}
+      ${isC?`<label>Se repite<select name="freq"><option value="daily">Cada día</option><option value="once" ${e.freq==='once'?'selected':''}>Una sola vez</option></select></label>`:''}${emoRow}
+      <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="okb">${S.edit?'Guardar cambios':'Agregar'}</button>${S.edit?'<button type="button" data-act="cancel">Cancelar</button>':''}</div></form>`;
+    const list=[...arr].sort(isC?byOrder:(a,b)=>num(a.cost)-num(b.cost)).sort((a,b)=>String(a.kid).localeCompare(b.kid)).map(x=>`<div class="row"><span class="e">${esc(x.emoji)}</span><span class="t">${esc(x.title)}<small>${esc(kidName(x.kid))}${isC?' · '+(x.freq==='once'?'una vez':'cada día'):''}</small></span><span class="p">${isC?'+'+num(x.stars):num(x.cost)} ⭐</span><button data-act="edit" data-v="${esc(x.id)}" aria-label="Editar">✏️</button>${delBtn(S.ptab,x.id)}</div>`).join('');
+    body=form+`<div class="list">${list||'<p class="muted">Aún no hay nada.</p>'}</div>`;
+  }else if(S.ptab==='prog'){
+    const wk=[0,1,2,3,4,5,6].map(daysAgo);
+    body=cfg().kids.map(k=>{const earned=S.log.filter(l=>l.kid===k.id&&l.status==='ok'&&wk.includes(l.day)).reduce((a,l)=>a+num(l.stars),0);
+      const best=choresFor(k.id).filter(c=>c.freq!=='once').map(c=>({c,n:streak(c,k.id)})).sort((a,b)=>b.n-a.n)[0];
+      return `<h2>${esc(k.emoji)} ${esc(k.name)}</h2><p class="muted" style="margin-top:-6px">Esta semana ganó ${earned} ⭐${best&&best.n>=2?` · mejor racha: ${esc(best.c.title)} (${best.n} días)`:''}</p>${weekGrid(k).replace(/<h2>.*?<\/h2>/,'')}`}).join('')+
+    `<h2>Consejos para formar hábitos</h2><div class="note tips"><ul>
+      <li><b>Pocos hábitos a la vez.</b> Mejor dos o tres por rutina. Cuando uno ya sale solo varias semanas, agreguen otro.</li>
+      <li><b>Premio inmediato.</b> La estrella llega en el momento. Además de la meta grande, que haya premios pequeños que pueda canjear cada día o dos.</li>
+      <li><b>Elogio concreto junto con la estrella.</b> "Vi que preparaste tu mochila sin que te lo pidiera" ayuda más que "bien hecho".</li>
+      <li><b>Sumar, no restar.</b> Si no hizo una tarea, simplemente no gana esa estrella. Eviten quitar estrellas ya ganadas como castigo.</li>
+      <li><b>Pasos cortos y tiempo visible.</b> Usen "Una a la vez", los pasos y el temporizador en tareas largas como la tarea del colegio.</li>
+      <li><b>Revisión semanal.</b> El domingo vean juntos "Mi semana", celebren las rachas y elijan la meta de la siguiente semana.</li>
+      <li><b>Cambien los premios</b> cada pocas semanas para que no pierdan interés, y pregúntenle qué le gustaría ganar.</li>
+    </ul><p class="muted">Si ella tiene psicólogo o terapeuta, vale la pena enseñarle esta tabla para ajustarla juntos.</p></div>`;
+  }else if(S.ptab==='kids'){
+    body=cfg().kids.map(k=>`<form class="ed" data-f="kid" data-k="${esc(k.id)}"><label>Dibujo<input name="emoji" value="${esc(k.emoji)}" maxlength="8" required></label><label>Nombre<input name="name" value="${esc(k.name)}" required maxlength="30"></label><label>Color<input name="color" type="color" value="${esc(k.color)}"></label>
+      <label>Vista<select name="simple"><option value="1">Con dibujos grandes (no lee)</option><option value="0" ${k.simple?'':'selected'}>Con lista y texto</option></select></label>
+      <label>Aprobación<select name="auto"><option value="1">Estrellas al instante</option><option value="0" ${k.auto?'':'selected'}>Papás aprueban primero</option></select></label>
+      <div class="full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="okb">Guardar</button><span class="muted">Ajustar estrellas (tiene ${balance(k.id)}):</span><button type="button" data-act="adj" data-k="${esc(k.id)}" data-v="1">+1 ⭐</button><button type="button" data-act="adj" data-k="${esc(k.id)}" data-v="-1">−1 ⭐</button></div></form>`).join('');
+  }else{
+    body=`<form class="ed" data-f="pin"><label>PIN nuevo (4 números)<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label><div class="full"><button class="okb">Cambiar PIN</button></div></form>
+    <p class="note">El PIN solo evita que las niñas entren por accidente al modo papás. Los datos se guardan en este aparato. Haz una copia de seguridad de vez en cuando.</p>${window.storeBackup?`<h2>Copia de seguridad</h2><p class="muted">Copia los datos y guárdalos en Notas o mándatelos por WhatsApp. Para restaurarlos, pégalos abajo.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button data-act="backup">📋 Copiar copia de seguridad</button></div><form class="ed" data-f="restore"><label class="full">Pegar copia<textarea name="txt" rows="3" style="width:100%;font:inherit;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:inherit" required></textarea></label><div class="full"><button class="nob">Restaurar (reemplaza todo)</button></div></form>`:''}<button data-act="lock">🔒 Salir del modo papás</button>`;
+  }
+  return top('Papás')+`<div class="tabs">${tabs}</div>${body}`;
+}
+
+function render(force){
+  if(!force&&document.activeElement?.closest?.('form')){S.dirty=true;return}
+  S.dirty=false;
+  if(S.state==='loading'){app.innerHTML=top('Estrellas de la casa',false)+'<p class="muted">Cargando…</p>';return}
+  if(S.state==='nodb'){app.innerHTML=top('Estrellas de la casa',false)+'<p class="note">No se pudo abrir el guardado de la app. Cierra la app y vuelve a abrirla.</p>';return}
+  let h;const k=kid(S.view);
+  if(S.view==='papas')h=S.unlocked?vParent():vPin();
+  else if(k)h=k.simple?vToddler(k):vBig(k);
+  else h=vHome();
+  if(S.state==='slow')h+='<p class="muted">Está tardando en cargar. Revisa la conexión.</p>';
+  if(S.msg){h+=`<p class="note">${esc(S.msg)}</p>`;S.msg=''}
+  if(S.err)h+=`<p class="muted">Hubo un problema al guardar: ${esc(S.err)}</p>`;
+  app.innerHTML=h;
+}
+setInterval(()=>{const t=S.tm;if(!t||!t.run)return;const n=performance.now();t.left-=(n-t.last)/1000;t.last=n;
+  if(t.left<=0){t.left=0;t.run=false;chime();render(true);celebrate('⏰','¡Se acabó el tiempo!',0);return}
+  const c=document.getElementById('tmrc'),x=document.getElementById('tmrt');if(x)x.textContent=fmt(t.left);if(c){const C=2*Math.PI*54;c.setAttribute('stroke-dashoffset',C*(1-t.left/Math.max(1,t.total)))}},250);
+app.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty)render()},50));
+
+const route=()=>{S.view=location.hash.slice(1);S.focus=null;S.tm=null;S.confirm=null;S.edit=null;S.pin='';render(true);scrollTo(0,0)};
+addEventListener('hashchange',route);
+
+const save=async(fn)=>{try{S.err='';await fn()}catch(e){S.err=String(e?.message||e);render(true)}};
+const D=p=>S.db.doc(p);
+
+async function act(el){
+  const a=el.dataset.act,v=el.dataset.v,kId=el.dataset.k;
+  if(a==='nav'){location.hash=v;if(!v)history.replaceState(null,'',location.pathname+location.search);route();return}
+  if(a==='pin'){if(v==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<4)S.pin+=v;
+    if(S.pin.length===4){if(S.pin===String(cfg().pin)){S.unlocked=true;S.pin=''}else{S.pin='';render(true);$('#dots')?.classList.add('shake');return}}render(true);return}
+  if(!S.db)return;
+  if(a==='do'){const k=kid(kId),c=S.chores.find(x=>x.id===v);if(!k||!c||statusOf(c,k.id)!=='todo'||S.busy.has(k.id+v))return;S.busy.add(k.id+v);
+    const id=uid(),st=k.auto?'ok':'pending',e={id,kid:k.id,chore:c.id,title:String(c.title),emoji:String(c.emoji),stars:num(c.stars),status:st,day:today(),ts:Date.now()};
+    const w=c.when||'',rest=w&&c.freq!=='once'?choresFor(k.id).filter(x=>x.freq!=='once'&&(x.when||'')===w&&x.id!==c.id):null;
+    const bonus=rest&&rest.every(x=>statusOf(x,k.id)!=='todo')&&!S.log.some(l=>l.kid===k.id&&l.chore==='bonus-'+w&&l.day===today()&&l.status!=='no');
+    if(bonus)celebrate('🏅',`¡Rutina de la ${WHEN[w][1].toLowerCase()} completa! +1 ⭐ extra`,k.auto?num(c.stars)+1:0);
+    else celebrate(c.emoji,k.auto?'¡Muy bien!':'¡Muy bien! Papás lo van a revisar',k.auto?num(c.stars):0);
+    S.tm=null;
+    await save(()=>D('log/'+id).set(e));
+    if(bonus){const b2=uid();await save(()=>D('log/'+b2).set({id:b2,kid:k.id,chore:'bonus-'+w,title:'Rutina de la '+WHEN[w][1].toLowerCase()+' completa',emoji:'🏅',stars:1,status:st,day:today(),ts:Date.now()+1}))}
+    S.busy.delete(k.id+v);return}
+  if(a==='focus'){S.focus={kid:kId,when:v,skip:[]};S.tm=null;render(true);scrollTo(0,0);return}
+  if(a==='unfocus'){S.focus=null;S.tm=null;render(true);return}
+  if(a==='skip'){S.focus.skip=S.focus.skip.filter(x=>x!==v).concat(v);S.tm=null;render(true);return}
+  if(a==='step'){S.steps.has(v)?S.steps.delete(v):S.steps.add(v);render(true);return}
+  if(a==='tmr'&&S.tm){S.tm.run=!S.tm.run;S.tm.last=performance.now();if(S.tm.run)try{ac=ac||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}render(true);return}
+  if(a==='tmrreset'&&S.tm){S.tm.left=S.tm.total;S.tm.run=false;render(true);return}
+  if(a==='redeem'){const k=kid(kId),r=S.rewards.find(x=>x.id===v);if(!k||!r)return;
+    if(S.redeem.some(x=>x.kid===k.id&&x.reward===r.id&&x.status==='pending'))return celebrate('🎁','Ya lo pediste. ¡Pregúntale a papá o mamá!',0);
+    if(balance(k.id)<num(r.cost))return celebrate(r.emoji,k.simple?'⭐ ⭐ ⭐ …':'Todavía no te alcanza',0);
+    const id=uid();celebrate(r.emoji,'¡Pedido! Avísale a papá o mamá',0);
+    await save(()=>D('redeem/'+id).set({id,kid:k.id,reward:r.id,title:String(r.title),emoji:String(r.emoji),cost:num(r.cost),status:'pending',ts:Date.now()}));return}
+  if(a==='tab'){S.ptab=v;S.edit=null;S.confirm=null;render(true);return}
+  if(a==='lok'||a==='lno')return save(()=>D('log/'+v).update({status:a==='lok'?'ok':'no'}));
+  if(a==='rgive'||a==='rno')return save(()=>D('redeem/'+v).update({status:a==='rgive'?'given':'no'}));
+  if(a==='edit'){S.edit=v;render(true);scrollTo(0,0);return}
+  if(a==='cancel'){S.edit=null;render(true);return}
+  if(a==='emo'){const f=el.closest('form');if(f)f.emoji.value=v;return}
+  if(a==='del'){const key=el.dataset.t+v;if(S.confirm!==key){S.confirm=key;render(true);return}S.confirm=null;return save(()=>D(el.dataset.t+'/'+v).delete())}
+  if(a==='adj'){const id=uid(),n=num(v);return save(()=>D('log/'+id).set({id,kid:kId,chore:'ajuste',title:n>0?'Estrella extra de papás':'Ajuste de papás',emoji:n>0?'💖':'➖',stars:n,status:'ok',day:today(),ts:Date.now()}))}
+  if(a==='backup'){try{await navigator.clipboard.writeText(window.storeBackup());S.msg='Copia de seguridad copiada ✓ Pégala en Notas o en un chat.'}catch(e){S.msg='No se pudo copiar.'}render(true);return}
+  if(a==='lock'){S.unlocked=false;location.hash='';route();return}
+}
+app.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled){e.preventDefault();act(el)}});
+
+app.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,F=Object.fromEntries(new FormData(f)),t=f.dataset.f;if(!S.db)return;
+  if(t==='chores'||t==='rewards'){const id=S.edit||uid(),old=(t==='chores'?S.chores:S.rewards).find(x=>x.id===id)||{};
+    const d=t==='chores'?{id,title:F.title.trim(),emoji:F.emoji.trim(),stars:Math.max(1,num(F.n)),kid:F.kid,freq:F.freq,when:F.when||'',min:Math.max(0,num(F.min)),steps:String(F.steps||'').trim(),order:old.order??Date.now()}:{id,title:F.title.trim(),emoji:F.emoji.trim(),cost:Math.max(1,num(F.n)),kid:F.kid};
+    S.edit=null;document.activeElement?.blur();await save(()=>D(t+'/'+id).set(d));render(true);return}
+  if(t==='kid'){const c=JSON.parse(JSON.stringify(cfg()));const k=c.kids.find(x=>x.id===f.dataset.k);Object.assign(k,{name:F.name.trim(),emoji:F.emoji.trim(),color:F.color,simple:F.simple==='1',auto:F.auto==='1'});
+    document.activeElement?.blur();await save(()=>D('fam/config').set(c));return}
+  if(t==='restore'){try{window.storeRestore(F.txt);S.msg='Datos restaurados ✓'}catch(err){S.msg='Esa copia no es válida.'}document.activeElement?.blur();render(true);return}
+  if(t==='pin'){const c=JSON.parse(JSON.stringify(cfg()));c.pin=F.pin;document.activeElement?.blur();await save(()=>D('fam/config').set(c));f.reset();S.msg='PIN cambiado ✓';render(true)}
+});
+
+(async()=>{
+  const db=await window.openStore();
+  if(!db){S.state='nodb';render(true);return}
+  S.db=db;const timer=setTimeout(()=>{if(S.state==='loading'){S.state='slow';render()}},10000);
+  const ready=()=>{if(S.cfgKnown&&S.state!=='ready'){S.state='ready';clearTimeout(timer)}render()};
+  const onErr=e=>{S.err=String(e?.message||e);render()};
+  db.doc('fam/config').onSnapshot(s=>{if(s.exists){S.cfg=s.data();S.cfgKnown=true}else if(!s.metadata?.fromCache){S.cfg=null;S.cfgKnown=true}ready()},onErr);
+  ['chores','rewards','log','redeem'].forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id||d.data().id}));ready()},onErr));
+})();
+route();
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body></html>
